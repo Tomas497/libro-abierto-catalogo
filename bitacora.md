@@ -86,3 +86,85 @@ Se detiene en la cuarta comparación y devuelve el libro. No sigue revisando los
 ### cuándo la búsqueda lineal es la única opción
 
 Cuando el catálogo no está ordenado por el campo que busco, porque la búsqueda binaria necesita orden. También cuando busco un pedazo de texto o una palabra dentro del título, porque ahí no hay un orden que me diga para dónde ir. Y cuando necesito todos los resultados, como en la búsqueda por autor, porque la binaria normalmente encuentra uno solo. En catálogos muy pequeños también sale más caro ordenar que buscar de una.
+
+## minireto 3: búsqueda binaria por ISBN
+
+### qué hice
+
+- en `src/busquedaBinaria.js` hice `ordenarPorIsbn`, `buscarPorIsbn` (iterativa) y `buscarPorIsbnRecursivo`.
+- `ordenarPorIsbn` saca una copia con `slice` y la ordena con `sort` y `localeCompare`, para no desordenar el catálogo original.
+- las dos búsquedas parten el rango con `Math.floor((inicio + fin) / 2)` y comparan el ISBN con `localeCompare`.
+- para comparar agregué `buscarPorIsbnLineal` en `src/busqueda.js`, que es la misma búsqueda lineal de siempre pero por ISBN.
+- en `pruebas/busquedaBinaria.js` comparé las dos versiones, hice las trazas y medí los tres tamaños.
+
+### cómo funciona la binaria
+
+La idea es que el catálogo ya está ordenado por ISBN. Miro el libro del medio y comparo su ISBN con el que busco. Si son iguales, lo encontré. Si el del medio es menor, el buscado solo puede estar en la mitad derecha, y si es mayor, solo en la mitad izquierda. Así el rango se va partiendo en dos en cada paso.
+
+La iterativa usa un `while` con `inicio` y `fin`. La recursiva hace lo mismo pero se llama a sí misma con el nuevo rango. Para contar las comparaciones en la recursiva le paso un contador que se va acumulando entre llamadas.
+
+### traza con la muestra ordenada
+
+La muestra ordenada por ISBN queda así:
+
+| posición | ISBN | título |
+| --- | --- | --- |
+| 0 | 9789584264879 | Rosario Tijeras |
+| 1 | 9789584270344 | El olvido que seremos |
+| 2 | 9789584276049 | La casa de las dos palmas |
+| 3 | 9789584295125 | Cien años de soledad |
+| 4 | 9789587047462 | Delirio |
+| 5 | 9789587434477 | Satanás |
+| 6 | 9789588886121 | La vorágine |
+| 7 | 9789588948485 | Los ejércitos |
+
+Busco el ISBN de "La vorágine", que sí existe: 9789588886121.
+
+| paso | inicio | fin | medio | ISBN del medio | comparación |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 7 | 3 | 9789584295125 | -1 |
+| 2 | 4 | 7 | 5 | 9789587434477 | -1 |
+| 3 | 6 | 7 | 6 | 9789588886121 | 0 |
+
+En el paso 1 y en el paso 2 la comparación da negativa, o sea que el ISBN del medio es menor y toca ir a la derecha. En el paso 3 da 0 y lo encuentra. Fueron 3 comparaciones.
+
+Ahora busco 9999999999999, que no existe.
+
+| paso | inicio | fin | medio | ISBN del medio | comparación |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 7 | 3 | 9789584295125 | -1 |
+| 2 | 4 | 7 | 5 | 9789587434477 | -1 |
+| 3 | 6 | 7 | 6 | 9789588886121 | -1 |
+| 4 | 7 | 7 | 7 | 9789588948485 | -1 |
+
+Después del paso 4, inicio queda en 8 y fin en 7, entonces el rango se vacía y devuelve null. Fueron 4 comparaciones, que es el máximo para 8 libros: log2(8) + 1 = 4.
+
+### lineal contra binaria
+
+| catálogo | lineal (peor caso) | binaria iterativa | binaria recursiva | máximo teórico |
+| --- | --- | --- | --- | --- |
+| 1.000 | 1.000 | 10 | 10 | 10 |
+| 10.000 | 10.000 | 14 | 14 | 14 |
+| 1.000.000 | 1.000.000 | 20 | 20 | 20 |
+
+El máximo teórico lo calculé con `Math.floor(Math.log2(n)) + 1`. Para 1.000.000, log2(1.000.000) es más o menos 19,93, entonces el máximo son 20 pasos. La binaria nunca lo supera.
+
+La diferencia es enorme. En 1.000.000 de libros la lineal puede hacer 1.000.000 de comparaciones y la binaria hace 20. Por eso vale la pena ordenar una vez.
+
+También generé un catálogo de 1.000 y busqué los 1.000 ISBN con las dos versiones. Todas las búsquedas coincidieron y ninguna devolvió null.
+
+### qué pasa si uso la binaria sin ordenar
+
+Probé con la muestra en el orden original, que no está ordenada por ISBN, y busqué el ISBN de "La vorágine" (9789588886121), que está en la posición 1. La búsqueda hizo esto:
+
+| paso | inicio | fin | medio | ISBN del medio | comparación |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 0 | 7 | 3 | 9789587047462 | -1 |
+| 2 | 4 | 7 | 5 | 9789588948485 | 1 |
+| 3 | 4 | 4 | 4 | 9789584264879 | -1 |
+
+Después del paso 3 el rango quedó vacío y devolvió null, aunque el libro sí estaba en el catálogo. El problema es que en el paso 1 la comparación dijo que el ISBN buscado era mayor que el del medio y descartó la mitad izquierda, pero "La vorágine" estaba justo en esa mitad. La binaria solo sirve si los datos están ordenados; si no, puede descartar la parte donde está lo que busca y responder mal.
+
+### dudas
+
+No sé si el catálogo real vaya a cambiar mucho. Si cambia seguido, ordenarlo cada vez puede salir caro. Por eso en el siguiente minireto toca pensar en cómo integrar esto al buscador y cuándo ordenar.

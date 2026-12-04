@@ -1,6 +1,6 @@
 # libro-abierto-catalogo
 
-Buscador del catálogo de Libro Abierto, una red de cinco bibliotecas comunitarias del Valle de Aburrá. El proyecto modela un libro, genera catálogos de prueba, explora el catálogo y busca libros por título, autor o palabra con búsqueda lineal.
+Buscador del catálogo de Libro Abierto, una red de cinco bibliotecas comunitarias del Valle de Aburrá. El proyecto modela un libro, genera catálogos de prueba, explora el catálogo y busca libros por título, autor o palabra con búsqueda lineal. También ordena una copia por ISBN y busca con búsqueda binaria iterativa y recursiva.
 
 ## Cómo ejecutarlo
 
@@ -10,20 +10,29 @@ Necesita Node.js. Desde la carpeta del proyecto:
 node src/explorar.js
 node pruebas/generador.js
 node pruebas/busqueda.js
+node pruebas/busquedaBinaria.js
 ```
 
-`explorar.js` genera 10.000 libros y muestra los primeros cinco, el año más antiguo, el más reciente y el total de préstamos. `pruebas/generador.js` revisa que los ISBN no se repitan y que tengan 13 caracteres. `pruebas/busqueda.js` mide las comparaciones de la búsqueda lineal y comprueba la traza de "Delirio".
+`explorar.js` genera 10.000 libros y muestra los primeros cinco, el año más antiguo, el más reciente y el total de préstamos. `pruebas/generador.js` revisa que los ISBN no se repitan y que tengan 13 caracteres. `pruebas/busqueda.js` mide las comparaciones de la búsqueda lineal y comprueba la traza de "Delirio". `pruebas/busquedaBinaria.js` compara la búsqueda lineal con la binaria y hace las trazas de la muestra ordenada.
 
 ## Estructura
 
 - `src/muestra.js`: los ocho libros de la muestra, con ISBN, título, autor, año y préstamos.
 - `src/generador.js`: genera catálogos de prueba con ISBN únicos.
 - `src/explorar.js`: genera 10.000 libros y muestra un resumen.
-- `src/busqueda.js`: búsqueda lineal por título, autor y palabra, con conteo de comparaciones.
+- `src/busqueda.js`: búsqueda lineal por título, autor, palabra e ISBN, con conteo de comparaciones.
+- `src/busquedaBinaria.js`: ordena una copia por ISBN y busca con búsqueda binaria iterativa y recursiva.
 - `pruebas/generador.js`: revisa la unicidad y el largo de los ISBN.
 - `pruebas/busqueda.js`: mide los casos mejor, peor y promedio, y verifica las búsquedas.
+- `pruebas/busquedaBinaria.js`: compara las dos versiones de la binaria y las mide contra la lineal.
 - `bitacora.md`: decisiones y pruebas.
 
 ## Resultado de las búsquedas
 
-`buscarPorTitulo` devuelve `{ libro, comparaciones }`, donde `libro` es el primer libro con ese título exacto o `null`. `buscarPorAutor` y `buscarPorPalabra` devuelven `{ libros, comparaciones }`, donde `libros` es un arreglo con todas las coincidencias. En las tres, `comparaciones` cuenta cuántos libros se revisaron.
+`buscarPorTitulo` devuelve `{ libro, comparaciones }`, donde `libro` es el primer libro con ese título exacto o `null`. `buscarPorAutor` y `buscarPorPalabra` devuelven `{ libros, comparaciones }`, donde `libros` es un arreglo con todas las coincidencias. `buscarPorIsbnLineal` también devuelve `{ libro, comparaciones }`. En todas, `comparaciones` cuenta cuántos libros se revisaron.
+
+## Búsqueda binaria
+
+`ordenarPorIsbn` devuelve una copia ordenada con `sort` y `localeCompare`, sin tocar el arreglo original. `buscarPorIsbn` y `buscarPorIsbnRecursivo` devuelven `{ libro, comparaciones }` y esperan un catálogo ya ordenado por ISBN. Si el ISBN no existe, `libro` es `null`. La recursiva recibe `inicio` y `fin`; la primera llamada va con `0` y `libros.length - 1`.
+
+`pruebas/busquedaBinaria.js` compara las dos versiones, hace las trazas y mide 1.000, 10.000 y 1.000.000 de libros. La última medición tarda un poco más porque genera y ordena un millón de libros.

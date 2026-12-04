@@ -53,4 +53,18 @@ function buscarPorPalabra(libros, palabra) {
   return { libros: encontrados, comparaciones: comparaciones };
 }
 
-module.exports = { buscarPorTitulo, buscarPorAutor, buscarPorPalabra };
+function buscarPorIsbnLineal(libros, isbn) {
+  const buscado = String(isbn);
+  let comparaciones = 0;
+
+  for (let i = 0; i < libros.length; i++) {
+    comparaciones++;
+    if (libros[i].isbn === buscado) {
+      return { libro: libros[i], comparaciones: comparaciones }; // paro en el primero que encuentro
+    }
+  }
+
+  return { libro: null, comparaciones: comparaciones };
+}
+
+module.exports = { buscarPorTitulo, buscarPorAutor, buscarPorPalabra, buscarPorIsbnLineal };
