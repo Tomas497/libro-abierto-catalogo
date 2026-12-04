@@ -235,3 +235,86 @@ Los datos aleatorios cambian en cada corrida, así que los números de esa fila 
 ### conclusión
 
 Bubble Sort es fácil de explicar y la optimización de salida temprana ayuda muchísimo cuando el arreglo ya está ordenado o casi ordenado. Pero con datos desordenados sigue siendo O(n²) y hace muchísimo trabajo. Para el catálogo grande no parece la mejor opción; toca compararlo con Selection Sort e Insertion Sort en el siguiente minireto.
+
+## minireto 6: selection sort e insertion sort
+
+### qué hice
+
+- en `src/ordenamiento.js` agregué `selectionSort` e `insertionSort` con los mismos contadores de comparaciones e intercambios que Bubble Sort.
+- `selectionSort` busca el mínimo de la parte que falta y lo pone al inicio con un solo intercambio por pasada.
+- `insertionSort` toma cada libro y lo va desplazando hacia la izquierda hasta dejarlo en su lugar. Cada desplazamiento lo cuento como un intercambio.
+- en `src/generador.js` agregué `casiOrdenado(n, cambios)`: genera el catálogo, lo ordena por año y desordena solo los últimos `cambios` libros.
+- en `pruebas/compararOrdenamientos.js` hice las trazas y medí los tres algoritmos con 2.000 libros en cuatro estados.
+
+### traza de Selection Sort
+
+Arreglo inicial: 2006, 1967, 2004, 1924, 1999.
+
+| pasada | mínimo encontrado | intercambio | arreglo después |
+| --- | --- | --- | --- |
+| 1 | 1924 (posición 3) | sí, con la posición 0 | 1924, 1967, 2004, 2006, 1999 |
+| 2 | 1967 (posición 1) | no, ya estaba en su lugar | 1924, 1967, 2004, 2006, 1999 |
+| 3 | 1999 (posición 4) | sí, con la posición 2 | 1924, 1967, 1999, 2006, 2004 |
+| 4 | 2004 (posición 4) | sí, con la posición 3 | 1924, 1967, 1999, 2004, 2006 |
+
+Selection Sort hace 4 pasadas para 5 libros y solo 3 intercambios. En cada pasada recorre toda la parte que falta para encontrar el mínimo, así que siempre hace las mismas comparaciones.
+
+### traza de Insertion Sort
+
+Arreglo inicial: 2006, 1967, 2004, 1924, 1999.
+
+| pasada | libro que inserto | arreglo después |
+| --- | --- | --- |
+| 1 | 1967 | 1967, 2006, 2004, 1924, 1999 |
+| 2 | 2004 | 1967, 2004, 2006, 1924, 1999 |
+| 3 | 1924 | 1924, 1967, 2004, 2006, 1999 |
+| 4 | 1999 | 1924, 1967, 1999, 2004, 2006 |
+
+En la pasada 3 el 1924 es menor que todos los anteriores, así que se desplaza hasta la primera posición. En la pasada 4 el 1999 solo pasa por delante del 2006 y del 2004, y se detiene cuando encuentra el 1967.
+
+### medición con 2.000 libros
+
+| estado | algoritmo | comparaciones | intercambios | ms aprox |
+| --- | --- | --- | --- | --- |
+| aleatorio | bubble | 1.998.010 | 996.484 | 49 |
+| aleatorio | selection | 1.999.000 | 1.977 | 8 |
+| aleatorio | insertion | 998.476 | 996.484 | 4 |
+| ordenado | bubble | 1.999 | 0 | 0,04 |
+| ordenado | selection | 1.999.000 | 0 | 3,9 |
+| ordenado | insertion | 1.999 | 0 | 0,04 |
+| invertido | bubble | 1.998.700 | 1.983.418 | 45 |
+| invertido | selection | 1.999.000 | 1.356 | 4 |
+| invertido | insertion | 1.985.291 | 1.983.418 | 4 |
+| casi ordenado | bubble | 13.972 | 18 | 0,05 |
+| casi ordenado | selection | 1.999.000 | 5 | 3,3 |
+| casi ordenado | insertion | 2.017 | 18 | 0,02 |
+
+Los milisegundos cambian en cada corrida y por eso los redondeo. Las comparaciones e intercambios sí son estables, salvo la fila aleatoria, que depende de cómo salgan los datos. El estado casi ordenado lo armé con `casiOrdenado(2000, 20)`, o sea 20 libros desordenados al final.
+
+### las tres preguntas
+
+**¿cuál hace menos intercambios?**
+
+Selection Sort, por mucho. Hace como máximo `n - 1` intercambios porque en cada pasada solo cambia una vez, cuando el mínimo no está en su lugar. Con 2.000 libros hizo 1.977 en aleatorio, 1.356 en invertido y solo 5 en casi ordenado. Bubble e Insertion llegaron a 996.484 y 1.983.418 intercambios en los mismos estados.
+
+**¿cuál aprovecha mejor los datos casi ordenados?**
+
+Insertion Sort. Con 20 libros fuera de lugar hizo solo 2.017 comparaciones, contra 13.972 de Bubble y 1.999.000 de Selection. La razón es que el ciclo interno se detiene apenas encuentra un libro menor o igual, y con los datos casi ordenados casi nunca tiene que desplazar. Con los datos totalmente ordenados hace `n - 1` comparaciones, o sea 1.999.
+
+**¿cuál hace siempre la misma cantidad de comparaciones sin importar los datos?**
+
+Selection Sort. Siempre hace `n * (n - 1) / 2` comparaciones: con 2.000 libros son 1.999.000 en los cuatro estados, sin excepción. No importa si los datos vienen ordenados, invertidos o casi ordenados, porque igual recorre toda la parte que falta para buscar el mínimo.
+
+### por qué los tres son O(n²) en el peor caso
+
+Los tres tienen dos ciclos anidados. En el peor caso el ciclo interno recorre casi todo el arreglo por cada elemento, así que el total de operaciones crece con `n * n`.
+
+- Bubble Sort invertido: hace `n - 1` pasadas y en cada una compara y cambia casi todos los pares, alrededor de `n² / 2` comparaciones e intercambios.
+- Insertion Sort invertido: cada libro nuevo es menor que todos los anteriores, así que se desplaza hasta el inicio. Eso da alrededor de `n² / 2` comparaciones y desplazamientos.
+- Selection Sort: sin importar el estado, siempre hace `n * (n - 1) / 2` comparaciones, que también es `n² / 2`.
+
+Por eso los tres son Θ(n²) en el peor caso, aunque sus mediciones se vean muy distintas. La diferencia está en las constantes y en los otros casos: Bubble optimizado e Insertion son O(n) cuando los datos ya están ordenados, mientras que Selection sigue siendo O(n²) siempre. Además, Selection hace O(n) intercambios y Bubble e Insertion hacen O(n²) intercambios. Para el catálogo de la biblioteca, Insertion Sort es el que mejor se porta cuando llegan libros nuevos a un catálogo casi ordenado; Selection Sort sirve cuando lo que importa es mover pocos libros de lugar.
+
+### conclusión
+
+Insertion Sort gana con datos casi ordenados, que es justo el caso de la biblioteca cuando agrega libros nuevos al final. Selection Sort gana en intercambios, pero paga con comparaciones constantes y no aprovecha que los datos ya estén ordenados. Bubble Sort optimizado empata con Insertion en el caso ordenado, pero pierde cuando hay que mover muchos libros. Ninguno de los tres deja de ser O(n²) en el peor caso.

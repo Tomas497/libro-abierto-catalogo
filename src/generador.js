@@ -100,4 +100,20 @@ function generarCatalogoNo(cantidad) {
 
 const generarCatalogo = generarCatalogoNo;
 
-module.exports = { generarCatalogoNo, generarCatalogo };
+function casiOrdenado(n, cambios) {
+  const catalogo = generarCatalogoNo(n);
+  catalogo.sort(function (a, b) {
+    return a.anio - b.anio; // uso sort solo para preparar los datos de prueba
+  });
+
+  const cuantos = Math.max(0, Math.min(cambios, n));
+  const inicio = n - cuantos;
+  for (let i = inicio; i < n; i++) {
+    const j = inicio + Math.floor(Math.random() * cuantos);
+    [catalogo[i], catalogo[j]] = [catalogo[j], catalogo[i]]; // desordeno solo el final
+  }
+
+  return catalogo;
+}
+
+module.exports = { generarCatalogoNo, generarCatalogo, casiOrdenado };
