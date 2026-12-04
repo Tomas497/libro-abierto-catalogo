@@ -168,3 +168,70 @@ Después del paso 3 el rango quedó vacío y devolvió null, aunque el libro sí
 ### dudas
 
 No sé si el catálogo real vaya a cambiar mucho. Si cambia seguido, ordenarlo cada vez puede salir caro. Por eso en el siguiente minireto toca pensar en cómo integrar esto al buscador y cuándo ordenar.
+
+## minireto 5: bubble sort
+
+### qué hice
+
+- en `src/ordenamiento.js` hice `porAnio`, `bubbleSortOriginal` y `bubbleSort`.
+- `porAnio(a, b)` resta los años: negativo si a es más viejo, positivo si es más nuevo y 0 si son del mismo año.
+- las dos versiones trabajan sobre una copia con `[...arreglo]`, así que no tocan el arreglo original.
+- el intercambio lo hago con desestructuración: `[copia[j], copia[j + 1]] = [copia[j + 1], copia[j]]`.
+- la versión optimizada agrega un indicador `huboIntercambio`. Si una pasada termina sin cambios, el arreglo ya está ordenado y se detiene.
+- en `pruebas/ordenamiento.js` ordené la muestra, hice la traza y medí 1.000 libros en tres estados.
+
+### traza de las dos primeras pasadas
+
+La muestra tiene estos años en el orden original: 1967, 1924, 2006, 2004, 1999, 2007, 1988, 2002.
+
+**pasada 1**
+
+| comparación | años | resultado | arreglo después |
+| --- | --- | --- | --- |
+| 1 | 1967 con 1924 | cambio | 1924, 1967, 2006, 2004, 1999, 2007, 1988, 2002 |
+| 2 | 1967 con 2006 | no cambio | 1924, 1967, 2006, 2004, 1999, 2007, 1988, 2002 |
+| 3 | 2006 con 2004 | cambio | 1924, 1967, 2004, 2006, 1999, 2007, 1988, 2002 |
+| 4 | 2006 con 1999 | cambio | 1924, 1967, 2004, 1999, 2006, 2007, 1988, 2002 |
+| 5 | 2006 con 2007 | no cambio | 1924, 1967, 2004, 1999, 2006, 2007, 1988, 2002 |
+| 6 | 2007 con 1988 | cambio | 1924, 1967, 2004, 1999, 2006, 1988, 2007, 2002 |
+| 7 | 2007 con 2002 | cambio | 1924, 1967, 2004, 1999, 2006, 1988, 2002, 2007 |
+
+Al final de la pasada 1 quedan 7 comparaciones y 5 intercambios. El año más grande, 2007, ya quedó en la última posición.
+
+**pasada 2**
+
+| comparación | años | resultado | arreglo después |
+| --- | --- | --- | --- |
+| 1 | 1924 con 1967 | no cambio | 1924, 1967, 2004, 1999, 2006, 1988, 2002, 2007 |
+| 2 | 1967 con 2004 | no cambio | 1924, 1967, 2004, 1999, 2006, 1988, 2002, 2007 |
+| 3 | 2004 con 1999 | cambio | 1924, 1967, 1999, 2004, 2006, 1988, 2002, 2007 |
+| 4 | 2004 con 2006 | no cambio | 1924, 1967, 1999, 2004, 2006, 1988, 2002, 2007 |
+| 5 | 2006 con 1988 | cambio | 1924, 1967, 1999, 2004, 1988, 2006, 2002, 2007 |
+| 6 | 2006 con 2002 | cambio | 1924, 1967, 1999, 2004, 1988, 2002, 2006, 2007 |
+
+La pasada 2 hace 6 comparaciones y 3 intercambios, una menos que la pasada 1 porque el último año ya estaba en su lugar y el ciclo interno no vuelve a mirarlo. Al final la muestra queda de 1924 a 2007.
+
+### medición con 1.000 libros
+
+| estado | versión | comparaciones | intercambios |
+| --- | --- | --- | --- |
+| aleatorio | original | 499.500 | 241.829 |
+| aleatorio | optimizada | 498.639 | 241.829 |
+| ordenado | original | 499.500 | 0 |
+| ordenado | optimizada | 999 | 0 |
+| invertido | original | 499.500 | 495.540 |
+| invertido | optimizada | 499.490 | 495.540 |
+
+Los datos aleatorios cambian en cada corrida, así que los números de esa fila se mueven un poco. Los de ordenado e invertido son más estables.
+
+### qué significan los resultados
+
+- La versión original siempre hace `n * (n - 1) / 2` comparaciones. Con 1.000 libros son 499.500, sin importar si los datos están ordenados o no. Eso es O(n²).
+- La versión optimizada, con los datos ya ordenados, hace solo `n - 1` comparaciones: 999. No hace ningún intercambio y termina en la primera pasada. Ese es el mejor caso, O(n).
+- Con los datos invertidos la optimizada hace casi las mismas 499.500 comparaciones, porque en cada pasada hay intercambios y nunca puede salir antes. Ese es el peor caso, O(n²).
+- Con los datos aleatorios la optimizada ahorra muy poco: 498.639 contra 499.500. La salida temprana casi no sirve cuando los datos están desordenados, porque el arreglo no queda ordenado hasta casi el final.
+- En el caso invertido hay menos de 499.500 intercambios porque los años se repiten (el generador usa años entre 1900 y 2026). Cuando dos libros tienen el mismo año no hay que intercambiarlos, y por eso el total baja a 495.540. La comparación de años iguales no cambia el orden, así que el algoritmo sigue siendo estable en ese caso.
+
+### conclusión
+
+Bubble Sort es fácil de explicar y la optimización de salida temprana ayuda muchísimo cuando el arreglo ya está ordenado o casi ordenado. Pero con datos desordenados sigue siendo O(n²) y hace muchísimo trabajo. Para el catálogo grande no parece la mejor opción; toca compararlo con Selection Sort e Insertion Sort en el siguiente minireto.
